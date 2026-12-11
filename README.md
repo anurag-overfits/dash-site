@@ -1,6 +1,6 @@
 # DASH: Drifting Across SE(3) in a Single sHot
 
-Project page: https://anurag-overfits.github.io/dash/
+Project page: https://anurag-overfits.github.io/dash-site/
 
 A static site (no build step), served by GitHub Pages from the `main` branch root.
 
