@@ -273,3 +273,7 @@ figure.sd video { display: block; width: 100%; aspect-ratio: 966 / 400; border: 
 .sd-labels .ours { color: var(--theme); font-weight: 500; }
 figure.sd figcaption { font-size: 0.85rem; margin-top: 0.3rem; }
 @media (max-width: 760px) { .sd-clips { grid-template-columns: 1fr; } }
+
+.videos-top { padding-top: 0.5rem; }
+.vid-h { font-size: 1.2rem !important; margin: 1.25rem 0 0.6rem !important; }
+.vid-h:first-child { margin-top: 0 !important; }
