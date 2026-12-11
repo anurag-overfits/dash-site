@@ -87,7 +87,7 @@ nav.on-hero .nav-links a:hover, nav.on-hero #theme-toggle:hover { color: #fff; }
   color: #fff; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
 }
 #top { position: absolute; top: 0; }
-#hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+#hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 .hero-vignette { position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(6, 10, 20, 0) 45%, rgba(6, 10, 20, 0.75) 78%, rgba(6, 10, 20, 0.95) 100%); }
 .hero-fallback { display: none; position: absolute; left: 0; right: 0; top: 18%; text-align: center;
@@ -135,8 +135,8 @@ nav.on-hero .nav-links a:hover, nav.on-hero #theme-toggle:hover { color: #fff; }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 6px); } }
 .hero .venue, .hero h1, .hero .tagline, .hero .authors, .hero .btn-row { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-.hero .venue { animation-delay: 0.2s; } .hero h1 { animation-delay: 2.0s; } .hero .tagline { animation-delay: 2.15s; }
-.hero .authors { animation-delay: 2.3s; } .hero .btn-row { animation-delay: 2.45s; }
+.hero .venue { animation-delay: 0.2s; } .hero h1 { animation-delay: 0.9s; } .hero .tagline { animation-delay: 1.05s; }
+.hero .authors { animation-delay: 1.2s; } .hero .btn-row { animation-delay: 1.35s; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @media (max-width: 720px) {
   .hero-inner { padding-bottom: 5.5rem; }
