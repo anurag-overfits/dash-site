@@ -73,8 +73,16 @@
       <a class="btn" href="#cite"><i class="fas fa-quote-right"></i> BibTeX</a>
     </div>
   </div>
-  <div class="hero-status"><span class="pulse"></span><span id="hero-status-text">random noise</span>
-    <button id="hero-replay" title="Replay" aria-label="Replay the animation"><i class="fas fa-rotate-right"></i></button></div>
+  <div class="phase" id="phase" aria-live="polite">
+    <div class="stepper">
+      <span class="st st-train"><i>1</i>Training</span><span class="st-line"></span><span class="st st-infer"><i>2</i>Inference</span>
+    </div>
+    <div class="phase-big" id="phase-big">Training</div>
+    <div class="phase-sub" id="phase-sub">iteration 0 / 5,000</div>
+    <div class="phase-prog"><span id="phase-prog"></span></div>
+    <button id="hero-replay" title="Replay" aria-label="Replay the animation"><i class="fas fa-rotate-right"></i> replay</button>
+  </div>
+  <div class="hero-flash" id="hero-flash"></div>
   <a class="scroll-cue" href="#videos" aria-label="Scroll down"><i class="fas fa-chevron-down"></i></a>
 </header>
 

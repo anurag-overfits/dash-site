@@ -1,5 +1,6 @@
-// Landing hero, in 3D: random SE(3) gripper poses gradually drift into the word "DASH" (as samples do during
-// drifting training); then fresh noise reaches the word in a single jump (one network call at sampling time).
+// Landing hero, in 3D, in two labelled stages. TRAINING: random SE(3) gripper poses drift gradually into the word "DASH"
+// over 5,000 iterations (as samples do during drifting training). INFERENCE: fresh noise reaches the word in one shot
+// (one network call).
 // An illustration of the idea, not output of a trained model.
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -9,7 +10,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
 const hero = document.getElementById("hero");
 const canvas = document.getElementById("hero-canvas");
-const statusEl = document.getElementById("hero-status-text");
+const phaseEl = document.getElementById("phase"), bigEl = document.getElementById("phase-big"),
+  subEl = document.getElementById("phase-sub"), progEl = document.getElementById("phase-prog"), flashEl = document.getElementById("hero-flash");
 const replayBtn = document.getElementById("hero-replay");
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -143,12 +145,12 @@ async function init() {
     const w = hero.clientWidth, h = hero.clientHeight;
     renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
     camera.aspect = w / h;
-    const frac = w < 720 ? 0.78 : 0.58;                   // word width as a fraction of the viewport
+    const frac = w < 720 ? 0.78 : 0.52;                   // word width as a fraction of the viewport
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let d = 10 / (frac * 2 * tanH * camera.aspect);
     d = Math.max(d, (word.height * 1.25) / (0.42 * 2 * tanH)); // and at most ~42% of the height
     const visH = 2 * d * tanH;
-    const dy = visH * (w < 720 ? 0.17 : 0.15);            // word sits above the centre, text below it
+    const dy = visH * (w < 720 ? 0.10 : 0.065);           // word sits above the centre: stage panel above, text below
     camera.position.set(0, -dy, d); camera.lookAt(0, -dy, 0);
     scene.fog.near = d - 3; scene.fog.far = d + 20;       // fog scales with the camera distance
     camera.updateProjectionMatrix();
@@ -156,13 +158,21 @@ async function init() {
   resize(); window.addEventListener("resize", resize);
 
   // timeline: train (gradual drift from noise to the word) -> trained -> fresh noise -> one-call jump -> idle
-  const TRAIN = 5.5, TRAINED = 1.4, SCATTER = 0.6, NOISE = 0.5, STAGGER = 0.3, DUR = 0.6, STEPS = 6000;
+  const TRAIN = 6.0, TRAINED = 1.3, SCATTER = 0.7, NOISE = 1.0, STAGGER = 0.3, DUR = 0.6, STEPS = 5000;
   let phase = reduce ? "idle" : "train", next = null, t0 = 0, clock = 0, wave = reduce ? 0 : 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), p = new THREE.Vector3(), pPrev = new THREE.Vector3();
   const sc = new THREE.Vector3(SIZE, SIZE, SIZE), yAxis = new THREE.Vector3(0, 1, 0);
   const curP = target.map((v) => v.clone()), curQ = Array.from({ length: N }, () => new THREE.Quaternion());
 
-  function setStatus(s) { if (statusEl && statusEl.dataset.s !== s) { statusEl.dataset.s = s; statusEl.innerHTML = s; } }
+  function setPanel(kind, big, sub, prog, done) {      // the training / inference stage panel above the word
+    if (!phaseEl) return;
+    phaseEl.classList.toggle("is-train", kind === "train"); phaseEl.classList.toggle("is-infer", kind === "infer");
+    phaseEl.classList.toggle("done", !!done);
+    if (bigEl.dataset.s !== big) { bigEl.dataset.s = big; bigEl.textContent = big; }
+    if (subEl.dataset.s !== sub) { subEl.dataset.s = sub; subEl.innerHTML = sub; }
+    progEl.style.width = (100 * prog).toFixed(1) + "%";
+  }
+  function flash() { if (!flashEl || reduce) return; flashEl.classList.remove("on"); void flashEl.offsetWidth; flashEl.classList.add("on"); }
   function noisePose(i, t, outP, outQ) {
     outP.copy(noiseP[i]); outP.x += 0.12 * Math.sin(0.9 * t + i); outP.y += 0.12 * Math.cos(0.7 * t + 2 * i);
     qs.setFromAxisAngle(spinAxis[i], spinW[i] * t); outQ.copy(noiseQ[i]).multiply(qs);
@@ -221,14 +231,18 @@ async function init() {
     if (phase === "train" && tt > TRAIN) { phase = "trained"; t0 = clock; tt = 0; }
     else if (phase === "trained" && tt > TRAINED) { newNoise(); go("scatter", "noise"); tt = 0; }
     else if (phase === "scatter" && tt > SCATTER) { if (next === "train") go("train"); else { phase = "noise"; t0 = clock; } tt = 0; }
-    else if (phase === "noise" && tt > NOISE) { go("dash"); tt = 0; }
+    else if (phase === "noise" && tt > NOISE) { go("dash"); tt = 0; flash(); }
     else if (phase === "dash" && tt > STAGGER + DUR + 0.1) { phase = "idle"; t0 = clock; tt = 0; }
 
-    if (phase === "train") setStatus("training: drifting toward the data &middot; step " + Math.round(STEPS * Math.min(1, tt / TRAIN)).toLocaleString());
-    else if (phase === "trained") setStatus("trained &#10003;");
-    else if (phase === "scatter" || phase === "noise") setStatus(next === "train" ? "random noise" : "sampling: fresh noise");
-    else if (phase === "dash") setStatus("<b>1 network call</b>");
-    else setStatus("trained once &middot; new samples in <b>1 network call</b>");
+    const toTrain = next === "train";
+    if (phase === "train") {
+      const it = Math.round(STEPS * Math.min(1, tt / TRAIN));
+      setPanel("train", "Training", "iteration <b>" + it.toLocaleString() + "</b> / " + STEPS.toLocaleString() + " &middot; poses drift toward the data", tt / TRAIN);
+    } else if (phase === "trained") setPanel("train", "Training", "done: " + STEPS.toLocaleString() + " iterations &#10003;", 1);
+    else if ((phase === "scatter" || phase === "noise") && toTrain) setPanel("train", "Training", "iteration <b>0</b> / " + STEPS.toLocaleString() + " &middot; random poses", 0);
+    else if (phase === "scatter" || phase === "noise") setPanel("infer", "Inference", "fresh random noise &middot; network calls: <b>0</b>", 1);
+    else if (phase === "dash") setPanel("infer", "Inference", "one shot &middot; network calls: <b>1</b>", 1);
+    else setPanel("infer", "Inference", "fresh noise &rarr; poses in <b>1 network call</b>", 1, true);
 
     const waveTarget = reduce ? 0 : (phase === "train" || (phase === "scatter" && next === "train")) ? 0 : 0.5;
     wave += (waveTarget - wave) * Math.min(1, dt * 1.5);
