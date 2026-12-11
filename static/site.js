@@ -66,7 +66,14 @@
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
   document.querySelectorAll(".reveal").forEach(function (el) { revObs.observe(el); });
 
-  // ---------- pause videos when off screen ----------
+  // ---------- maths: typeset a collapsed box only when it is first opened (keeps page load light) ----------
+  document.querySelectorAll("details.more").forEach(function (d) {
+    d.addEventListener("toggle", function () {
+      if (d.open && !d.dataset.math && window.__renderMath && /\$\$|\\\(/.test(d.innerHTML)) { d.dataset.math = 1; window.__renderMath(d); }
+    });
+  });
+
+  // ---------- play videos only while on screen (they load on first view) ----------
   var vidObs = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) { if (e.isIntersecting) e.target.play().catch(function () {}); else e.target.pause(); });
   }, { threshold: 0.2 });

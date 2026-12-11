@@ -3,7 +3,10 @@
 import * as THREE from "three";
 
 const host = document.getElementById("toy-panels");
-if (host) init();
+if (host) {                                             // build the viewers only when the section comes near
+  const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); init(); } }, { rootMargin: "500px 0px" });
+  io.observe(host);
+}
 
 async function init() {
   const D = await (await fetch("static/anim/toy_training_se3.json")).json();

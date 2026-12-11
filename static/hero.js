@@ -158,8 +158,8 @@ async function init() {
   resize(); window.addEventListener("resize", resize);
 
   // timeline: train (gradual drift from noise to the word) -> trained -> fresh noise -> one-call jump -> idle
-  const TRAIN = 3.0, TRAINED = 1.0, SCATTER = 0.7, NOISE = 1.0, STAGGER = 0.3, DUR = 0.6, STEPS = 5000;
-  let phase = reduce ? "idle" : "train", next = null, t0 = 0, clock = 0, wave = reduce ? 0 : 0;
+  const PRE = 0.5, TRAIN = 3.0, TRAINED = 0.8, SCATTER = 0.7, NOISE = 1.0, STAGGER = 0.3, DUR = 0.6, STEPS = 5000;
+  let phase = reduce ? "idle" : "pre", next = null, t0 = 0, clock = 0, wave = reduce ? 0 : 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), p = new THREE.Vector3(), pPrev = new THREE.Vector3();
   const sc = new THREE.Vector3(SIZE, SIZE, SIZE), yAxis = new THREE.Vector3(0, 1, 0);
   const curP = target.map((v) => v.clone()), curQ = Array.from({ length: N }, () => new THREE.Quaternion());
@@ -181,13 +181,17 @@ async function init() {
     outP.copy(target[i]);
     outQ.copy(baseQ).multiply(qs.setFromAxisAngle(yAxis, wave * Math.sin(2.0 * t - 7.0 * u[i])));  // twist wave
   }
-  function trainPose(i, tau, outP, outQ) {               // gradual: exponential approach + wobble that dies out
-    const e = Math.exp(-rate[i] * tau), on = 1 - Math.exp(-5 * tau);
+  // gradual: exponential approach that starts from rest (velocity ramps up), lands exactly on the target at TE,
+  // plus a wobble that dies out; tau runs 0..TE
+  const TE = 6.0, ramp = (x) => x - (1 - Math.exp(-3 * x)) / 3;
+  const left = (r, tau) => { const a = Math.exp(-r * ramp(tau)), b = Math.exp(-r * ramp(TE)); return Math.max(0, (a - b) / (1 - b)); };
+  function trainPose(i, tau, outP, outQ) {
+    const e = left(rate[i], tau), on = (1 - Math.exp(-3 * tau)) * Math.max(0, 1 - tau / TE);
     const sig = 0.6 * Math.exp(-tau / 1.5) * on, f = ph[i];
     outP.copy(target[i]).addScaledVector(p.copy(fromP[i]).sub(target[i]), e);
     outP.x += sig * Math.sin(1.7 * tau + f[0]); outP.y += sig * Math.sin(1.3 * tau + f[1]); outP.z += sig * Math.sin(1.1 * tau + f[2]);
     idlePose(i, clock, p, q);
-    outQ.slerpQuaternions(fromQ[i], q, 1 - Math.exp(-rrate[i] * tau));
+    outQ.slerpQuaternions(fromQ[i], q, 1 - left(rrate[i], tau));
     outQ.multiply(qs.setFromAxisAngle(jAxis[i], 0.9 * Math.exp(-tau / 1.5) * on * Math.sin(2.1 * tau + f[3])));
   }
   function dashPose(i, tt, outP, outQ) {
@@ -228,7 +232,8 @@ async function init() {
     if (!visible) { last = null; return; }
     const dt = last === null ? 0 : Math.min((ts - last) / 1000, 0.05); last = ts; clock += dt;
     let tt = clock - t0;
-    if (phase === "train" && tt > TRAIN) { phase = "trained"; t0 = clock; tt = 0; }
+    if (phase === "pre" && tt > PRE) { go("train"); tt = 0; }
+    else if (phase === "train" && tt > TRAIN) { phase = "trained"; t0 = clock; tt = 0; }
     else if (phase === "trained" && tt > TRAINED) { newNoise(); go("scatter", "noise"); tt = 0; }
     else if (phase === "scatter" && tt > SCATTER) { if (next === "train") go("train"); else { phase = "noise"; t0 = clock; } tt = 0; }
     else if (phase === "noise" && tt > NOISE) { go("dash"); tt = 0; flash(); }
@@ -239,18 +244,19 @@ async function init() {
       const it = Math.round(STEPS * Math.min(1, tt / TRAIN));
       setPanel("train", "Training", "iteration <b>" + it.toLocaleString() + "</b> / " + STEPS.toLocaleString() + " &middot; poses drift toward the data", tt / TRAIN);
     } else if (phase === "trained") setPanel("train", "Training", "done: " + STEPS.toLocaleString() + " iterations &#10003;", 1);
-    else if ((phase === "scatter" || phase === "noise") && toTrain) setPanel("train", "Training", "iteration <b>0</b> / " + STEPS.toLocaleString() + " &middot; random poses", 0);
+    else if (phase === "pre" || ((phase === "scatter" || phase === "noise") && toTrain)) setPanel("train", "Training", "iteration <b>0</b> / " + STEPS.toLocaleString() + " &middot; random poses", 0);
     else if (phase === "scatter" || phase === "noise") setPanel("infer", "Inference", "fresh random noise &middot; network calls: <b>0</b>", 1);
     else if (phase === "dash") setPanel("infer", "Inference", "one shot &middot; network calls: <b>1</b>", 1);
     else setPanel("infer", "Inference", "fresh noise &rarr; poses in <b>1 network call</b>", 1, true);
 
-    const waveTarget = reduce ? 0 : (phase === "train" || (phase === "scatter" && next === "train")) ? 0 : 0.5;
+    const waveTarget = reduce ? 0 : (phase === "pre" || phase === "train" || (phase === "scatter" && next === "train")) ? 0 : 0.5;
     wave += (waveTarget - wave) * Math.min(1, dt * 1.5);
 
     let anyMove = false;
     for (let i = 0; i < N; i++) {
       pPrev.copy(curP[i]);
-      if (phase === "train") trainPose(i, tt * (6.0 / TRAIN), curP[i], curQ[i]);   // dynamics tuned for 6 s, played in TRAIN s
+      if (phase === "train") trainPose(i, Math.min(TE, tt * (TE / TRAIN)), curP[i], curQ[i]);  // TE units played in TRAIN s
+      else if (phase === "pre") noisePose(i, clock, curP[i], curQ[i]);
       else if (phase === "noise") noisePose(i, clock, curP[i], curQ[i]);
       else if (phase === "scatter") {
         const s = easeInOut(clamp01(tt / SCATTER));
@@ -273,7 +279,7 @@ async function init() {
     streaks.visible = anyMove;
 
     // camera: starts at an angle on the noise cloud and swings round to face the word as it forms; then a slow sway
-    const prog = phase === "train" ? easeInOut(clamp01(tt / TRAIN)) : (phase === "scatter" && next === "train") ? 0 : 1;
+    const prog = phase === "train" ? easeInOut(clamp01(tt / TRAIN)) : (phase === "pre" || (phase === "scatter" && next === "train")) ? 0 : 1;
     const yawT = -0.8 * (1 - prog), pitchT = 0.38 * (1 - prog);
     const kk = Math.min(1, dt * 2.5);
     yaw += (yawT - yaw) * kk; pitch += (pitchT - pitch) * kk;
@@ -283,7 +289,10 @@ async function init() {
     group.rotation.x = pitch + sy * 0.15 + dragPitch;
     composer.render();
   }
+  // warm up before the clock starts: compile every shader and draw once, so the first visible frames do not stall
+  for (let i = 0; i < N; i++) { noisePose(i, 0, curP[i], curQ[i]); m4.compose(curP[i], curQ[i], sc); mesh.setMatrixAt(i, m4); }
+  renderer.compile(scene, camera); composer.render(); composer.render();
   hero.classList.add("webgl-ready");
-  requestAnimationFrame(frame);
+  requestAnimationFrame(() => requestAnimationFrame(frame));
   window.__heroState = () => ({ phase, clock: +clock.toFixed(2), N });
 }

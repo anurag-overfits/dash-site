@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
-    onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],macros:{'\\sg':'\\operatorname{sg}','\\Log':'\\operatorname{Log}','\\Exp':'\\operatorname{Exp}'}});"></script>
+    onload="window.__renderMath=function(el){renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],macros:{'\\sg':'\\operatorname{sg}','\\Log':'\\operatorname{Log}','\\Exp':'\\operatorname{Exp}'}});}"></script>
   <link rel="stylesheet" href="static/style.css">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
@@ -93,10 +93,10 @@
     <div class="sec-head reveal"><div class="kicker">See it work</div><h2>One call. Tested in physics.</h2><p class="sub">Grasps and object arrangements, each from a single network call.</p></div>
     <div class="subhead reveal"><h3>Grasping</h3><span class="pill">EquiGraspFlow</span><span class="dim">MuJoCo test: close, lift 10 cm, shake</span></div>
     <div class="videos reveal">
-      <figure class="vid"><video src="static/video/grasp_laptop.mp4" poster="static/video/grasp_laptop.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Laptop</figcaption></figure>
-      <figure class="vid"><video src="static/video/grasp_mug.mp4" poster="static/video/grasp_mug.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Mug</figcaption></figure>
-      <figure class="vid"><video src="static/video/grasp_bowl.mp4" poster="static/video/grasp_bowl.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Bowl</figcaption></figure>
-      <figure class="vid"><video src="static/video/grasp_pencil.mp4" poster="static/video/grasp_pencil.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Pencil</figcaption></figure>
+      <figure class="vid"><video src="static/video/grasp_laptop.mp4" poster="static/video/grasp_laptop.jpg" muted loop playsinline preload="none"></video><figcaption>Laptop</figcaption></figure>
+      <figure class="vid"><video src="static/video/grasp_mug.mp4" poster="static/video/grasp_mug.jpg" muted loop playsinline preload="none"></video><figcaption>Mug</figcaption></figure>
+      <figure class="vid"><video src="static/video/grasp_bowl.mp4" poster="static/video/grasp_bowl.jpg" muted loop playsinline preload="none"></video><figcaption>Bowl</figcaption></figure>
+      <figure class="vid"><video src="static/video/grasp_pencil.mp4" poster="static/video/grasp_pencil.jpg" muted loop playsinline preload="none"></video><figcaption>Pencil</figcaption></figure>
     </div>
     <p class="note"><span class="key blue"></span> grasp holds &nbsp; <span class="key orange"></span> grasp fails &nbsp;·&nbsp;
       Lines show other DASH grasps for the same object; one that holds is then run. Objects keep their random test orientation.
@@ -104,16 +104,16 @@
     <div class="subhead reveal"><h3>Arranging objects from language</h3><span class="pill">StructDiffusion</span><span class="dim">then 2 s of physics</span></div>
       <div class="sd-clips reveal">
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_circle_49.mp4" poster="static/video/rearrange_circle_49.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <video src="static/video/rearrange_circle_49.mp4" poster="static/video/rearrange_circle_49.jpg" muted loop playsinline preload="none"></video>
           <figcaption>“small circle in the middle center of the table facing south”</figcaption></figure>
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_line_403.mp4" poster="static/video/rearrange_line_403.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <video src="static/video/rearrange_line_403.mp4" poster="static/video/rearrange_line_403.jpg" muted loop playsinline preload="none"></video>
           <figcaption>“medium line in the top center of the table facing south”</figcaption></figure>
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_tower_572.mp4" poster="static/video/rearrange_tower_572.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <video src="static/video/rearrange_tower_572.mp4" poster="static/video/rearrange_tower_572.jpg" muted loop playsinline preload="none"></video>
           <figcaption>“tower in the top center of the table facing east”</figcaption></figure>
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_dinner_639.mp4" poster="static/video/rearrange_dinner_639.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <video src="static/video/rearrange_dinner_639.mp4" poster="static/video/rearrange_dinner_639.jpg" muted loop playsinline preload="none"></video>
           <figcaption>“dinner in the middle center of the table facing south”</figcaption></figure>
       </div>
       <p class="note">Each model places the objects for the instruction in one go (the glide is only an animation). Then the
