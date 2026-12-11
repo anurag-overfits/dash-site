@@ -84,20 +84,23 @@
     <h3 class="vid-h">Arranging objects from language <span class="sys">StructDiffusion</span></h3>
       <div class="sd-clips">
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_circle_115.mp4" poster="static/video/rearrange_circle_115.jpg" autoplay muted loop playsinline preload="metadata"></video>
-          <figcaption>“small circle in the middle center of the table facing east” · shape error 2.9 vs <b>1.9 cm</b></figcaption></figure>
+          <video src="static/video/rearrange_circle_49.mp4" poster="static/video/rearrange_circle_49.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“small circle in the middle center of the table facing south”</figcaption></figure>
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_line_355.mp4" poster="static/video/rearrange_line_355.jpg" autoplay muted loop playsinline preload="metadata"></video>
-          <figcaption>“medium line in the middle center of the table facing south” · shape error 1.5 vs <b>0.8 cm</b></figcaption></figure>
+          <video src="static/video/rearrange_line_403.mp4" poster="static/video/rearrange_line_403.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“medium line in the top center of the table facing south”</figcaption></figure>
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_tower_595.mp4" poster="static/video/rearrange_tower_595.jpg" autoplay muted loop playsinline preload="metadata"></video>
-          <figcaption>“tower in the bottom left of the table facing east” · shape error 1.0 vs <b>1.0 cm</b></figcaption></figure>
+          <video src="static/video/rearrange_tower_572.mp4" poster="static/video/rearrange_tower_572.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“tower in the top center of the table facing east”</figcaption></figure>
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
-          <video src="static/video/rearrange_dinner_203.mp4" poster="static/video/rearrange_dinner_203.jpg" autoplay muted loop playsinline preload="metadata"></video>
-          <figcaption>“dinner in the middle center of the table facing south” · shape error 2.8 vs <b>2.5 cm</b></figcaption></figure>
+          <video src="static/video/rearrange_dinner_639.mp4" poster="static/video/rearrange_dinner_639.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“dinner in the middle center of the table facing south”</figcaption></figure>
       </div>
-      <p class="note">Each object glides from the start scene to where the model placed it (the glide is only an animation; the
-        models output the final poses directly). Dashed: the target circle or line. Same samples as Fig. 4 in the paper.</p>
+      <p class="note">Each model places the objects for the instruction in one go (the glide is only an animation). Then the
+        paper's physics check runs: 2&nbsp;s of simulation, shown in real time. Badges give the recorded checks: language, shape and
+        physics. These are held-out scenes where diffusion fails and DASH succeeds, picked to show how each fails.
+        Each model's pick is its best of 10 samples by the same collision checker. Over all 698 held-out scenes, 37% of DASH's
+        picks pass every check, against 29% for diffusion.</p>
   </section>
 
   <figure>
