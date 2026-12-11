@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DASH: Drifting Across SE(3) in a Single sHot</title>
+  <meta name="description" content="DASH is a one-step generative model for rigid-body poses on SE(3). As a drop-in replacement for diffusion and flow matching, it generates grasps, object rearrangements and visuomotor action chunks with a single network call.">
+  <meta name="author" content="Anurag Maurya, Devesh Kumar Jha">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DASH: Drifting Across SE(3) in a Single sHot">
+  <meta property="og:description" content="One-step generation of rigid-body poses on SE(3): grasps, rearrangements and action chunks with a single network call.">
+  <meta property="og:url" content="https://anurag-overfits.github.io/dash/">
+  <meta property="og:image" content="https://anurag-overfits.github.io/dash/static/img/fig1_teaser.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;1,300&family=Roboto+Mono:wght@400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],macros:{'\\sg':'\\operatorname{sg}','\\Log':'\\operatorname{Log}','\\Exp':'\\operatorname{Exp}','\\SE':'\\mathrm{SE}(3)','\\SO':'\\mathrm{SO}(3)'}});"></script>
+  <link rel="stylesheet" href="static/style.css">
+  <script>
+    // Apply the saved or system theme before first paint.
+    (function () {
+      var t = localStorage.getItem("theme");
+      if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <a class="nav-brand" href="#top"><b>DASH</b></a>
+    <ul class="nav-links">
+      <li><a href="#abstract">abstract</a></li>
+      <li><a href="#method">method</a></li>
+      <li><a href="#results">results</a></li>
+      <li><a href="#speed">speed</a></li>
+      <li><a href="#notebook">notebook</a></li>
+      <li><a href="#cite">cite</a></li>
+    </ul>
+    <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"><i class="fas fa-moon"></i></button>
+  </div>
+</nav>
+
+<main class="container" id="top">
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <div class="venue">UNDER REVIEW · 2026</div>
+    <h1><b>DASH</b>: Drifting Across SE(3) in a Single sHot
+      <span class="tag">One network call per sample for grasps, rearrangements and robot action chunks</span>
+    </h1>
+    <div class="authors">
+      <span>Anurag Maurya</span><span>Devesh Kumar Jha</span>
+    </div>
+    <div class="btn-row">
+      <a class="btn" href="static/DASH_paper.pdf"><i class="far fa-file-pdf"></i> Paper</a>
+      <span class="btn disabled" title="Code will be released soon"><i class="fab fa-github"></i> Code (coming soon)</span>
+      <a class="btn" href="https://colab.research.google.com/github/anurag-overfits/dash/blob/main/static/dash_toy_problems.ipynb" target="_blank" rel="noopener"><i class="fas fa-play"></i> Open in Colab</a>
+      <a class="btn" href="static/dash_toy_problems.ipynb" download><i class="fas fa-download"></i> Notebook (.ipynb)</a>
+      <a class="btn" href="#cite"><i class="fas fa-quote-right"></i> BibTeX</a>
+    </div>
+  </header>
+
+  <figure>
+    <div class="frame"><img src="static/img/fig1_teaser.jpg" alt="Overview: robot outputs on SE(3)^N, where flow/diffusion and drifting take their many steps, and one-call inference with DASH" width="2864" height="868"></div>
+    <figcaption><b>(a)</b> Many robot outputs, such as grasps, object rearrangements and action chunks, are poses on SE(3).
+      <b>(b)</b> Poses drawn on a sphere. Flow matching and diffusion (top) move noise to data step by step, and repeat this at every inference.
+      Drifting (bottom) learns the path once during training, so inference takes a single step.
+      <b>(c)</b> At inference, flow and diffusion need tens to hundreds of network calls per sample, while DASH needs only one.</figcaption>
+  </figure>
+
+  <div class="stats">
+    <div class="stat"><div class="num">1</div><div class="lbl">network call per sample, vs 80–200 for flow and diffusion</div></div>
+    <div class="stat"><div class="num">200×</div><div class="lbl">faster object rearrangement, with higher success than diffusion</div></div>
+    <div class="stat"><div class="num">70×</div><div class="lbl">faster visuomotor policy than its diffusion counterpart</div></div>
+    <div class="stat"><div class="num">0.72 s</div><div class="lbl">per action chunk on a Jetson Orin <i>CPU</i> (diffusion on its GPU: 10.9 s)</div></div>
+  </div>
+
+  <!-- ===================== ABSTRACT ===================== -->
+  <section id="abstract">
+    <h2>abstract</h2>
+    <p>Generative models on SE(3) are central to several robotics applications. However, existing approaches based on
+      diffusion and flow matching typically require multiple network evaluations to generate a single sample, resulting in
+      substantial inference costs. We introduce <b>DASH</b> (<b>D</b>rifting <b>A</b>cross SE(3) in a <b>S</b>ingle s<b>H</b>ot),
+      a one-step generative framework that enables efficient generation while preserving the underlying geometric structure.
+      We extend drifting models to SE(3) and its product spaces. Our formulation combines a scale-matched product Laplace
+      kernel, kernel-gradient-based displacements, and Sinkhorn normalization for stable drift estimation. We evaluate DASH as
+      a drop-in replacement in three robotics systems. With one network evaluation, it outperforms diffusion on object
+      rearrangement (200× faster) and nearly matches flow matching on grasp generation (2–10× faster) and diffusion on
+      visuomotor policies (70× faster).</p>
+
+    <div class="cards" style="margin-top:1.75rem">
+      <div class="card">
+        <div class="idx">01</div>
+        <h4>Drifting on SE(3)<sup>N</sup></h4>
+        <p>We extend drifting to rigid-body pose generation on SE(3)<sup>N</sup>. The generator outputs valid poses, or tuples of poses, in a single forward pass.</p>
+      </div>
+      <div class="card">
+        <div class="idx">02</div>
+        <h4>A geometric drift field</h4>
+        <p>A scale-matched product kernel, Sinkhorn weights that keep the drift from vanishing at initialisation, and a field that combines per-pose attraction with joint, sample-level repulsion.</p>
+      </div>
+      <div class="card">
+        <div class="idx">03</div>
+        <h4>Drop-in for three systems</h4>
+        <p>Swapped into EquiGraspFlow (grasps), StructDiffusion (language-conditioned rearrangement) and EquiDiff (visuomotor policies), keeping their networks, data and evaluation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== METHOD ===================== -->
+  <section id="method">
+    <h2>method</h2>
+    <p class="lede">From Euclidean drifting to a one-step generator of pose tuples on SE(3)<sup>N</sup>.</p>
+
+    <h3>Problem</h3>
+    <p>We generate a tuple of \(N\) poses \(X = (X^1,\dots,X^N) \in \SE^N\), with \(X^s = (R^s, t^s)\), such as an action
+      chunk or the objects of a scene; shorter tuples are padded. Each observation \(c\) (a point cloud, image history or
+      language instruction) comes with one demonstration \(Y\). We learn a generator \(X = f_\theta(\varepsilon; c)\) that
+      samples \(p(X \mid c)\) in one network evaluation, with \(\varepsilon \sim p_0\) the upstream prior (e.g. uniform
+      rotations and Gaussian translations). For each \(c\), a batch holds \(G\) generated tuples \(X_1,\dots,X_G\).</p>
+
+    <h3>One-step generation via drifting</h3>
+    <p>Drifting (Deng et al.) trains a one-step generator by moving each generated sample along a drift field: a
+      kernel-weighted pull towards the data \(p\) minus a kernel-weighted push away from the generated samples \(q\),</p>
+    <div class="eq eqnum" data-n="(1)">$$V(x) = \frac{\mathbb{E}_p\!\left[k(x,y)\,(y-x)\right]}{\mathbb{E}_p\!\left[k(x,y)\right]} - \frac{\mathbb{E}_q\!\left[k(x,y)\,(y-x)\right]}{\mathbb{E}_q\!\left[k(x,y)\right]}, \qquad k(x,y) = e^{-\|x-y\|/\tau}.$$</div>
+    <p>The field is anti-symmetric in \(p\) and \(q\), so it vanishes when \(q = p\). The generator learns to take one step
+      along it by minimising \(\mathbb{E}_\varepsilon \|x - \sg(x + V(x))\|^2\), with stop-gradient \(\sg\).
+      DASH replaces \(y - x\) and \(x + V\), which assume a vector space.</p>
+
+    <h3>Drifting on SE(3)</h3>
+    <p>We treat SE(3) as \(\SO \times \mathbb{R}^3\). The displacement from \(X\) to \(Y\) is the logarithm map, and a step
+      \((\omega, v)\) updates \(X\) through the exponential map:</p>
+    <div class="eq">$$\Log_X(Y) = \big(\log(R_X^\top R_Y)^\vee,\; t_Y - t_X\big) \in \mathbb{R}^6, \qquad \Exp_X(\omega, v) = \big(R_X e^{\hat\omega},\; t_X + v\big).$$</div>
+    <p>Replacing \(y - x\) in Eq. (1) with \(\Log_X(Y)\) gives the SE(3) drift field. The displacements lie in the tangent
+      space at \(X\), so weighted averaging and kernel normalisation are unchanged. The field is mapped back to a valid pose
+      with the exponential map, and the generator is trained to match it:</p>
+    <div class="eq eqnum" data-n="(2)">$$\mathcal{L} = \mathbb{E}_\varepsilon\, d^2\!\big(X,\ \sg(\Exp_X V)\big), \qquad d^2 = d_R^2 + d_t^2 .$$</div>
+    <p>The gradient of \(\tfrac12 d^2(X, Y)\) with respect to \(X\) is \(-\Log_X(Y)\), so each sample gets the same update,
+      \(-2V\), as in the Euclidean case. For tuples, Log and Exp act on each pose independently, and translations are scaled by
+      \(\lambda\) (radians per metre), the ratio of mean rotation angle to mean translation distance between demonstrations
+      of different conditions, which puts both on the same scale.</p>
+
+    <figure class="narrow">
+      <div class="frame"><img src="static/img/fig2_field.jpg" alt="Toy SO(3) examples: row x column weights vs Sinkhorn weights, and one pull per tuple vs one pull per pose" width="1378" height="1008" loading="lazy"></div>
+      <figcaption><b>What the two field changes do</b> (toy on SO(3), several data points per mode; orange: data).
+        <b>(a)</b> With row×column weights, most samples miss the data modes (red); with Sinkhorn weights, they cover all three.
+        <b>(b)</b> With one pull per tuple, poses 2 and 3 stay spread out; with one pull per pose, they converge onto the data.</figcaption>
+    </figure>
+
+    <h3>Kernel and Sinkhorn weights</h3>
+    <p><b>Product kernel.</b> Rotations and translations have different units, so a kernel on one raw distance is dominated
+      by one of them. We multiply a rotation and a translation Laplace kernel over the whole tuple,</p>
+    <div class="eq eqnum" data-n="(4)">$$k(X, Y) = \exp\!\big(-D(X,Y)/\tau\big), \quad D = D_R + D_t, \quad D_R = \Big(\sum_s \|\ell^s_R\|^2\Big)^{1/2}\!,\ \ D_t = \Big(\sum_s \|\ell^s_t\|^2\Big)^{1/2}\!.$$</div>
+    <p>Since \(\lambda\) rescales translations to the rotation scale, one bandwidth fits both: \(\tau = \rho\,\bar D_R\). A single
+      hyperparameter, \(\rho = 0.1\), then works for all three systems and any \(N\).</p>
+    <p><b>Sinkhorn weights.</b> At initialisation, rotations are random, so generated samples are much closer to each other
+      than to the data. With Deng et al.'s row × column normalisation the weight on the data then decays as
+      \(e^{-(d^+ - d^-)/2\tau}\). DASH instead runs Sinkhorn normalisation on the \(G \times (G{+}1)\) matrix with
+      \(K_{ij} = k(X_i, X_j)\) for \(j \le G\) (diagonal removed) and \(K_{i,G+1} = k(X_i, Y)\). Ten log-domain rescalings
+      to uniform row and column marginals give \(\tilde K\): every sample, and the demonstration's column, gets the same mass however
+      far apart they are, so every sample is pulled towards the data from the first step. Attraction and repulsion are weighted by the opposite mass:</p>
+    <div class="eq eqnum" data-n="(5)">$$a_i = \tau\, \tilde K_{i,G+1} \sum_{j \le G} \tilde K_{ij}, \qquad b_{ij} = \tau\, \tilde K_{ij}\, \tilde K_{i,G+1}.$$</div>
+
+    <h3>Field directions</h3>
+    <p><b>Kernel-gradient directions.</b> With a Laplace kernel, Eq. (1) weights a sample at distance \(d\) by \(d\,e^{-d/\tau}\),
+      which peaks at \(d = \tau\) and blurs fine detail. Following kernel-gradient drifting, each displacement is replaced by the
+      gradient of the log-kernel.</p>
+    <p><b>Per-pose attraction.</b> The exact gradient divides each pose's displacement by the joint distance, so a well-placed
+      pose barely moves while another pose in the tuple is far off. DASH normalises attraction per pose and block \(b \in \{R, t\}\),
+      so every pose is pulled towards its demonstration at full strength. <b>Joint repulsion</b> stays normalised over the whole
+      tuple, so samples are pushed apart along the direction in which whole tuples differ:</p>
+    <div class="eq eqnum" data-n="(6–7)">$$U^s_b(X_i \to Y) = \frac{\ell^s_b(X_i, Y)}{\|\ell^s_b(X_i, Y)\|}, \qquad W^s_b(X_i \to X_j) = \frac{\ell^s_b(X_i, X_j)}{D_b(X_i, X_j)}.$$</div>
+    <p>Combining Eqs. (5)–(7), the field at sample \(X_i\), pose \(s\) and block \(b\) is</p>
+    <div class="eq eqnum" data-n="(8)">$$V^s_{i,b} = a_i\, U^s_b(X_i \to Y) \;-\; \sum_{j \ne i} b_{ij}\, W^s_b(X_i \to X_j).$$</div>
+    <div class="callout"><p>For \(N = 1\), Eqs. (6) and (7) coincide. For \(N > 1\) the stronger pull no longer exactly balances
+      the push at \(q = p\): like classifier-free guidance, it trades some diversity for precision.</p></div>
+  </section>
+
+  <!-- ===================== RESULTS ===================== -->
+  <section id="results">
+    <h2>results</h2>
+    <p class="lede">DASH as a drop-in replacement for the generative backbone of three robotics systems.</p>
+    <p>Each system stays in its released implementation; only the generative algorithm changes. Besides each system's own
+      sampler, we port three methods to the same pose manifolds, keeping the encoder, pose network, prior, data pipeline and
+      evaluation: <b>RFM</b> (Riemannian flow matching along geodesics, Euler steps), <b>RMF</b> (Riemannian MeanFlow, 1 or 4
+      calls) and <b>KGD</b> (kernel-gradient drifting with the same one-call generator as DASH; only the drift field differs).
+      All methods use the same data, augmentation, optimiser, schedule, batch size, training budget and checkpoint selection.
+      Results are averaged over three training seeds; Tables I–III are timed on one NVIDIA L40S.</p>
+
+    <!-- EquiGraspFlow -->
+    <h3>Grasp generation <span class="sys">EquiGraspFlow</span></h3>
+    <p>Given the point cloud of a single object, generate many 6-DoF grasps, each a gripper pose in SE(3). EquiGraspFlow (EGF)
+      uses flow matching (20 RK4 steps, 80 NFE). All methods use EGF's equivariant networks and train for 100k steps. With one
+      call, DASH is within 0.002 EMD of EGF at 80 calls and within 1.4 points of its grasp success. Among one-call methods it
+      grasps best: +15.6 points over RMF and +12.1 over KGD.</p>
+    <figure>
+      <div class="frame"><img src="static/img/fig3_grasps.jpg" alt="Qualitative grasps on four objects from EquiGraspFlow (80 NFE) and DASH (1 NFE)" width="2882" height="761" loading="lazy"></div>
+      <figcaption><b>Qualitative grasps on EquiGraspFlow.</b> Input point clouds, EquiGraspFlow samples (80 NFE) and DASH samples
+        (1 NFE). Blue grippers succeed in the MuJoCo lift-and-shake test; orange grippers fail.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>NFE</th><th>EMD ↓</th><th>Success (%) ↑</th><th>Time (ms) ↓</th></tr></thead>
+        <tbody>
+          <tr class="group"><td>EquiGraspFlow</td><td>80</td><td>0.281</td><td>88.5 ± 0.3</td><td>230</td></tr>
+          <tr><td>RMF</td><td>1</td><td>0.293</td><td>71.5 ± 0.6</td><td>24</td></tr>
+          <tr><td>KGD</td><td>1</td><td>0.287</td><td>75.0 ± 0.5</td><td>24</td></tr>
+          <tr class="ours"><td>DASH (ours)</td><td>1</td><td>0.283</td><td>87.1 ± 0.4</td><td>24</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tcap"><b>Table I.</b> EquiGraspFlow. Test EMD under the SE(3) geodesic distance, MuJoCo lift-and-shake grasp
+      success (mean ± std over 3 test seeds; ground-truth grasps: 96.9%), and sampling time (median ms per 1,000 grasps for one
+      point cloud).</p>
+
+    <!-- StructDiffusion -->
+    <h3>Multi-object rearrangement <span class="sys">StructDiffusion</span></h3>
+    <p>Given a scene with up to 7 objects and a language instruction naming a structure (circle, line, tower or dinner table),
+      place every object so that together they form that structure. The output is one pose per object plus a structure frame,
+      a tuple on SE(3)<sup>1+N</sup>. DASH outperforms 200-step diffusion, raising success from 0.251 to 0.326 without
+      re-ranking and from 0.288 to 0.372 with it, using one network call instead of 200. KGD is on par with diffusion, and RMF
+      fails at one step but reaches 0.306 with 4. DASH's remaining errors are mostly on towers, where its one-step samples
+      underestimate the stacking gaps.</p>
+    <figure>
+      <div class="frame"><img src="static/img/fig4_rearrangement.jpg" alt="Qualitative rearrangements: circle, line, tower and dinner table scenes from diffusion (200 NFE) and DASH (1 NFE)" width="2870" height="992" loading="lazy"></div>
+      <figcaption><b>Qualitative rearrangements on StructDiffusion.</b> Held-out scenes and their language instructions, with
+        arrangements from diffusion (200 NFE) and DASH (1 NFE). Dashed lines show the target shape; blue numbers give the shape error.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>NFE</th><th>s / scene</th><th>Success ↑</th><th>+disc ↑</th></tr></thead>
+        <tbody>
+          <tr class="group"><td>StructDiffusion</td><td>200</td><td>5.1</td><td>0.251 ± .011</td><td>0.288</td></tr>
+          <tr><td>RFM</td><td>100</td><td>0.49</td><td>0.263 ± .011</td><td>0.307</td></tr>
+          <tr><td>RFM</td><td>10</td><td>0.07</td><td>0.267 ± .012</td><td>0.319</td></tr>
+          <tr><td>RMF</td><td>4</td><td>0.04</td><td>0.306 ± .013</td><td>0.314</td></tr>
+          <tr><td>RMF</td><td>1</td><td>0.03</td><td>0.0</td><td>0.0</td></tr>
+          <tr><td>KGD</td><td>1</td><td>0.03</td><td>0.249 ± .013</td><td>0.271</td></tr>
+          <tr class="ours"><td>DASH (ours)</td><td>1</td><td>0.03</td><td>0.326 ± .015</td><td>0.372</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tcap"><b>Table II.</b> StructDiffusion, held-out split (~700 scenes, 10 samples each). A sample succeeds if the
+      language constraints, the shape rule (3 cm) and a PyBullet stability check all hold (ground truth: 98.6%). Success ± s.e.
+      over scenes. +disc: top-1 of 10 samples by upstream's collision discriminator.</p>
+
+    <!-- EquiDiff -->
+    <h3>Visuomotor policies <span class="sys">EquiDiff</span></h3>
+    <p>EquiDiff maps camera images to a chunk of 16 future end-effector poses and gripper commands with a 100-step diffusion
+      model that is equivariant to rotations about the vertical axis, so a one-step replacement must generate actions as poses
+      on SE(3). We use image observations, 100 demonstrations per MimicGen task and EquiDiff's training recipe for 200 epochs,
+      with \(G = 4\) for DASH, and report the maximum success over evaluations of 50 rollouts. DASH needs one network call per
+      action chunk instead of 100 and is far better than EquiDiff at the same one-step cost, but it still trails the full
+      diffusion policy.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>NFE</th><th>Time</th><th>Stack D1</th><th>Square D2</th><th>Coffee D2</th><th>Hammer Cl. D1</th></tr></thead>
+        <tbody>
+          <tr><td>EquiDiff, DDPM</td><td>100</td><td>685 ms</td><td>0.82</td><td>0.22</td><td>0.68</td><td>0.60</td></tr>
+          <tr><td>EquiDiff, DDIM</td><td>10</td><td>70 ms</td><td>0.82</td><td>0.16</td><td>0.68</td><td>0.64</td></tr>
+          <tr class="group"><td>EquiDiff, DDIM</td><td>1</td><td>11 ms</td><td>0.04</td><td>0.00</td><td>0.00</td><td>0.02</td></tr>
+          <tr><td>RFM</td><td>100</td><td>701 ms</td><td>0.73</td><td>0.14</td><td>0.59</td><td>0.58</td></tr>
+          <tr><td>RFM</td><td>10</td><td>76 ms</td><td>0.72</td><td>0.14</td><td>0.60</td><td>0.64</td></tr>
+          <tr><td>RMF</td><td>4</td><td>34 ms</td><td>0.94</td><td>0.20</td><td>0.58</td><td>0.54</td></tr>
+          <tr><td>RMF</td><td>1</td><td>12 ms</td><td>0.15</td><td>0.00</td><td>0.00</td><td>0.00</td></tr>
+          <tr><td>KGD</td><td>1</td><td>11 ms</td><td>0.66</td><td>0.14</td><td>0.56</td><td>0.64</td></tr>
+          <tr class="ours"><td>DASH (ours)</td><td>1</td><td>11 ms</td><td>0.80</td><td>0.10</td><td>0.68</td><td>0.64</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tcap"><b>Table III.</b> EquiDiff on MimicGen tasks: maximum success rate over evaluations (50 rollouts every 10 epochs).</p>
+  </section>
+
+  <!-- ===================== SPEED ===================== -->
+  <section id="speed">
+    <h2>inference cost</h2>
+    <p class="lede">What a single call buys on a laptop and on an embedded board, with and without a GPU.</p>
+    <p>Robots often run models on embedded or consumer-grade hardware, where multi-step sampling is slow: EquiDiff takes 1.4 s
+      per action chunk on a consumer-grade GPU and 10.9 s on a Jetson Orin. We time an RTX 4080 Laptop GPU with an Intel
+      i9-14900HX, and a Jetson Orin NX, each on GPU and CPU, with no compilation or CUDA graphs (which would help all methods
+      equally). Across all processors, DASH is 56–77× faster than each system's released diffusion for policies, 200–211× for
+      rearrangement and 1.5–2.3× for grasp generation (~10× on the L40S, Table I). On a consumer-grade CPU it generates an action
+      chunk in 0.21 s, faster than diffusion on the GPU (1.42 s); on the Jetson Orin CPU it takes 0.72 s, 15× faster than
+      diffusion on the Orin GPU.</p>
+    <div class="table-wrap">
+      <table class="t4">
+        <thead>
+          <tr><th></th><th></th><th></th><th colspan="2" style="text-align:center">Jetson Orin NX</th><th colspan="2" style="text-align:center">Consumer (RTX 4080 Laptop)</th><th></th></tr>
+          <tr><th>Task</th><th>Method</th><th>NFE</th><th>GPU</th><th>CPU</th><th>GPU</th><th>CPU</th><th>Speed-up</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Grasps</td><td>EquiGraspFlow</td><td>80</td><td>1.39</td><td>6.78</td><td>0.19</td><td>2.04</td><td></td></tr>
+          <tr class="ours"><td></td><td>DASH</td><td>1</td><td>0.61</td><td>3.69</td><td>0.089</td><td>1.32</td><td>1.5–2.3×</td></tr>
+          <tr><td>Rearrangement</td><td>Diffusion</td><td>200</td><td>32.5</td><td>135</td><td>3.59</td><td>40.8</td><td></td></tr>
+          <tr class="ours"><td></td><td>DASH</td><td>1</td><td>0.16</td><td>0.64</td><td>0.018</td><td>0.20</td><td>200–211×</td></tr>
+          <tr><td>Policy</td><td>Diffusion</td><td>100</td><td>10.9</td><td>40.0</td><td>1.42</td><td>14.8</td><td></td></tr>
+          <tr class="ours"><td></td><td>DASH</td><td>1</td><td>0.14</td><td>0.72</td><td>0.021</td><td>0.21</td><td>56–77×</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tcap"><b>Table IV.</b> Inference latency in seconds per call. Faster sampling also buys more candidates for
+      re-ranking: ranking 10 DASH samples raises rearrangement success from 0.326 to 0.372 (Table II).</p>
+
+    <h3>Limitations</h3>
+    <p>DASH does not yet outperform multi-step models in every task. Flow matching grasps slightly better, and the policy trails
+      diffusion, partly due to frequent gripper-command changes. All experiments are in simulation; future work will improve
+      action consistency and test DASH on real robots.</p>
+  </section>
+
+  <!-- ===================== NOTEBOOK ===================== -->
+  <section id="notebook">
+    <h2>try it: toy-problem notebook</h2>
+    <p class="lede">A self-contained notebook comparing classic drifting with DASH on small pose-generation problems.</p>
+    <div class="nb">
+      <p>Classic drifting applied to a pose representation versus DASH drifting directly on SE(3), with the same network,
+        data and training budget; only the drifting objective differs. The notebook covers:</p>
+      <ul>
+        <li><b>Correctness checks:</b> the Exp target is a valid pose, the loss gradient equals \(-V\), the field is anti-symmetric,
+          and it is equivariant to world-frame rotations.</li>
+        <li><b>Vanishing data attraction:</b> how the pull towards the data decays with distance under row × column weights, and how Sinkhorn weights fix it.</li>
+        <li><b>Per-pose attraction in a tuple:</b> a conditional toy on SO(3)<sup>3</sup>, joint versus per-pose attraction.</li>
+        <li><b>Grasps around three cylinders:</b> classic drifting at three bandwidths versus DASH at its default bandwidth,
+          scored on mode masses, stragglers between modes, radius error and pointing error.</li>
+      </ul>
+      <p style="color:var(--text-light);font-size:0.93rem">Needs only PyTorch, NumPy, Matplotlib and pandas. Use a GPU runtime on Colab;
+        on a 32-core CPU it takes about 30 minutes, mostly the four training runs.</p>
+      <div class="btn-row">
+        <a class="btn" href="https://colab.research.google.com/github/anurag-overfits/dash/blob/main/static/dash_toy_problems.ipynb" target="_blank" rel="noopener"><i class="fas fa-play"></i> Open in Colab</a>
+        <a class="btn" href="static/dash_toy_problems.ipynb" download><i class="fas fa-download"></i> Download .ipynb</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CITE ===================== -->
+  <section id="cite">
+    <h2>citation</h2>
+    <p class="lede">If you find DASH useful, please consider citing:</p>
+    <div class="bib">
+      <button id="copy-bib">Copy</button>
+<pre id="bibtex">@misc{maurya2026dash,
+  title  = {{DASH}: Drifting Across {SE(3)} in a Single sHot},
+  author = {Maurya, Anurag and Jha, Devesh Kumar},
+  year   = {2026},
+  note   = {Under review}
+}</pre>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <span>© 2026 Anurag Maurya, Devesh Kumar Jha.</span>
+    <span><a href="#top">Back to top ↑</a></span>
+  </div>
+</footer>
+
+<script>
+  // Dark-mode toggle
+  (function () {
+    var btn = document.getElementById("theme-toggle"), root = document.documentElement;
+    function icon() { btn.innerHTML = root.getAttribute("data-theme") === "dark" ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>'; }
+    icon();
+    btn.addEventListener("click", function () {
+      var t = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", t); localStorage.setItem("theme", t); icon();
+    });
+  })();
+
+  // Copy BibTeX
+  document.getElementById("copy-bib").addEventListener("click", function () {
+    var b = this;
+    navigator.clipboard.writeText(document.getElementById("bibtex").textContent).then(function () {
+      b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500);
+    });
+  });
+
+  // Highlight the nav link of the section in view
+  (function () {
+    var links = document.querySelectorAll(".nav-links a"), map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && map[e.target.id]) {
+          links.forEach(function (a) { a.classList.remove("active"); });
+          map[e.target.id].classList.add("active");
+        }
+      });
+    }, { rootMargin: "-40% 0px -55% 0px" });
+    document.querySelectorAll("section[id]").forEach(function (s) { obs.observe(s); });
+  })();
+</script>
+</body>
+</html>
