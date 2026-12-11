@@ -277,3 +277,4 @@ figure.sd figcaption { font-size: 0.85rem; margin-top: 0.3rem; }
 .videos-top { padding-top: 0.5rem; }
 .vid-h { font-size: 1.2rem !important; margin: 1.25rem 0 0.6rem !important; }
 .vid-h:first-child { margin-top: 0 !important; }
+.panel canvas.toy3d { aspect-ratio: 1 / 0.85; cursor: grab; touch-action: pan-y; }

@@ -147,7 +147,7 @@
 
     <div class="anim" id="toy">
       <div class="anim-head">
-        <div><b>Watch it train.</b> A toy task: grasps around three cylinders, seen from above. Each arrow is one generated grasp.</div>
+        <div><b>Watch it train, in SE(3).</b> A toy task: grasp poses around three cylinders. Each fork is one generated gripper pose. Drag to rotate.</div>
         <div class="anim-ctrl">
           <button id="toy-play" class="btn small"><i class="fas fa-pause"></i></button>
           <span id="toy-step">step 0</span>
@@ -155,7 +155,7 @@
       </div>
       <div class="anim-panels" id="toy-panels"></div>
       <p class="note">Real training runs from the <a href="#notebook">notebook</a>, same noise inputs throughout. Classic drifting with a narrow
-        kernel collapses onto one cylinder; with a wider one it leaves stragglers between cylinders. DASH covers all three and stays sharp.</p>
+        kernel collapses onto one cylinder; with a wider one it leaves <span style="color:#e8710a">stragglers</span> (orange: pointing more than 17° away from the nearest cylinder). DASH covers all three cylinders in the right proportions, with far fewer stragglers than the wide kernel.</p>
     </div>
 
     <figure class="narrow">
@@ -328,5 +328,6 @@
 </footer>
 
 <script src="static/site.js"></script>
+  <script type="module" src="static/toy3d.js"></script>
 </body>
 </html>
