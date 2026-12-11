@@ -158,7 +158,7 @@ async function init() {
   resize(); window.addEventListener("resize", resize);
 
   // timeline: train (gradual drift from noise to the word) -> trained -> fresh noise -> one-call jump -> idle
-  const TRAIN = 6.0, TRAINED = 1.3, SCATTER = 0.7, NOISE = 1.0, STAGGER = 0.3, DUR = 0.6, STEPS = 5000;
+  const TRAIN = 3.0, TRAINED = 1.0, SCATTER = 0.7, NOISE = 1.0, STAGGER = 0.3, DUR = 0.6, STEPS = 5000;
   let phase = reduce ? "idle" : "train", next = null, t0 = 0, clock = 0, wave = reduce ? 0 : 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qs = new THREE.Quaternion(), p = new THREE.Vector3(), pPrev = new THREE.Vector3();
   const sc = new THREE.Vector3(SIZE, SIZE, SIZE), yAxis = new THREE.Vector3(0, 1, 0);
@@ -250,7 +250,7 @@ async function init() {
     let anyMove = false;
     for (let i = 0; i < N; i++) {
       pPrev.copy(curP[i]);
-      if (phase === "train") trainPose(i, tt, curP[i], curQ[i]);
+      if (phase === "train") trainPose(i, tt * (6.0 / TRAIN), curP[i], curQ[i]);   // dynamics tuned for 6 s, played in TRAIN s
       else if (phase === "noise") noisePose(i, clock, curP[i], curQ[i]);
       else if (phase === "scatter") {
         const s = easeInOut(clamp01(tt / SCATTER));
