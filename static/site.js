@@ -1,4 +1,4 @@
-// DASH project page: theme toggle, BibTeX copy, nav highlight, toy training animation, speed race.
+// DASH project page: theme toggle, BibTeX copy, nav state + highlight, scroll reveals, count-ups, speed race.
 (function () {
   var root = document.documentElement;
   function css(name) { return getComputedStyle(root).getPropertyValue(name).trim(); }
@@ -34,6 +34,37 @@
     });
   }, { rootMargin: "-40% 0px -55% 0px" });
   document.querySelectorAll("section[id]").forEach(function (s) { navObs.observe(s); });
+
+  // ---------- nav: transparent while the hero is on screen ----------
+  var nav = document.getElementById("nav"), heroEl = document.getElementById("hero");
+  if (nav && heroEl) {
+    new IntersectionObserver(function (e) { nav.classList.toggle("on-hero", e[0].isIntersecting); },
+      { rootMargin: "-60px 0px 0px 0px", threshold: 0 }).observe(heroEl);
+  }
+
+  // ---------- reveal on scroll, count-up numbers ----------
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function countUp(el) {
+    var txt = el.getAttribute("data-count"), m = txt.match(/^([0-9.]+)(.*)$/);
+    if (!m || reduce) return;
+    var target = parseFloat(m[1]), dec = (m[1].split(".")[1] || "").length, suf = m[2], t0 = null, D = 1100;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var u = Math.min(1, (ts - t0) / D), e = 1 - Math.pow(1 - u, 3);
+      el.textContent = (target * e).toFixed(dec) + suf;
+      if (u < 1) requestAnimationFrame(step); else el.textContent = txt;
+    }
+    requestAnimationFrame(step);
+  }
+  var revObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add("in");
+      e.target.querySelectorAll("[data-count]").forEach(countUp);
+      revObs.unobserve(e.target);
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  document.querySelectorAll(".reveal").forEach(function (el) { revObs.observe(el); });
 
   // ---------- pause videos when off screen ----------
   var vidObs = new IntersectionObserver(function (entries) {

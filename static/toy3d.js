@@ -1,6 +1,6 @@
 // Toy training animation in 3D: classic drifting vs DASH on SE(3) (grasp poses around three cylinders).
 // Data: static/anim/toy_training_se3.json, written by notebooks/make_web_toy_animation.py (real training runs).
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js";
+import * as THREE from "three";
 
 const host = document.getElementById("toy-panels");
 if (host) init();

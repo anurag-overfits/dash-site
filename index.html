@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#060a14">
   <title>DASH: Drifting Across SE(3) in a Single sHot</title>
   <meta name="description" content="DASH generates robot poses (grasps, object placements, action chunks) in one network call instead of 80 to 200, with similar quality.">
   <meta name="author" content="Anurag Maurya, Devesh Kumar Jha">
@@ -24,6 +25,10 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],macros:{'\\sg':'\\operatorname{sg}','\\Log':'\\operatorname{Log}','\\Exp':'\\operatorname{Exp}'}});"></script>
   <link rel="stylesheet" href="static/style.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+                   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
   <script>
     (function () {
       var t = localStorage.getItem("theme");
@@ -34,45 +39,52 @@
 </head>
 <body>
 
-<nav>
+<nav id="nav" class="on-hero">
   <div class="container nav-inner">
-    <a class="nav-brand" href="#top"><b>DASH</b></a>
+    <a class="nav-brand" href="#top"><span class="mark"></span><b>DASH</b></a>
     <ul class="nav-links">
       <li><a href="#videos">videos</a></li>
+      <li><a href="#idea">idea</a></li>
       <li><a href="#how">how it works</a></li>
       <li><a href="#speed">speed</a></li>
       <li><a href="#results">results</a></li>
-      <li><a href="#notebook">notebook</a></li>
+      <li><a href="#notebook">try it</a></li>
       <li><a href="#cite">cite</a></li>
     </ul>
     <button id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"><i class="fas fa-moon"></i></button>
   </div>
 </nav>
 
-<main class="container" id="top">
-
-  <!-- ===================== HERO ===================== -->
-  <header class="hero">
-    <div class="venue">UNDER REVIEW · 2026</div>
-    <h1><b>DASH</b>: Drifting Across SE(3) in a Single sHot
-      <span class="tag">Robot poses in <u>one</u> network call instead of 80–200</span>
-    </h1>
-    <div class="authors">
-      <span>Anurag Maurya</span><span>Devesh Kumar Jha</span>
-    </div>
+<header id="hero" class="hero">
+  <a id="top"></a>
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-fallback" aria-hidden="true">DASH</div>
+  <div class="hero-vignette"></div>
+  <div class="hero-inner">
+    <div class="venue"><span class="dot"></span>Under review · 2026</div>
+    <h1><span class="sr-only">DASH: </span><b>D</b>rifting <b>A</b>cross SE(3) in a <b>S</b>ingle s<b>H</b>ot</h1>
+    <p class="tagline">Robot poses in <em>one</em> network call <span style="white-space:nowrap">instead of 80–200.</span></p>
+    <div class="authors"><span>Anurag Maurya</span><span>Devesh Kumar Jha</span></div>
     <div class="btn-row">
-      <a class="btn" href="static/DASH_paper.pdf"><i class="far fa-file-pdf"></i> Paper</a>
-      <span class="btn disabled" title="Code will be released soon"><i class="fab fa-github"></i> Code (coming soon)</span>
-      <a class="btn" href="https://colab.research.google.com/github/anurag-overfits/dash/blob/main/static/dash_toy_problems.ipynb" target="_blank" rel="noopener"><i class="fas fa-play"></i> Open in Colab</a>
+      <a class="btn primary" href="static/DASH_paper.pdf"><i class="far fa-file-pdf"></i> Paper</a>
+      <a class="btn" href="https://colab.research.google.com/github/anurag-overfits/dash/blob/main/static/dash_toy_problems.ipynb" target="_blank" rel="noopener"><i class="fas fa-play"></i> Colab</a>
       <a class="btn" href="static/dash_toy_problems.ipynb" download><i class="fas fa-download"></i> Notebook</a>
+      <span class="btn disabled" title="Code will be released soon"><i class="fab fa-github"></i> Code soon</span>
       <a class="btn" href="#cite"><i class="fas fa-quote-right"></i> BibTeX</a>
     </div>
-  </header>
+  </div>
+  <div class="hero-status"><span class="pulse"></span><span id="hero-status-text">random noise</span>
+    <button id="hero-replay" title="Replay" aria-label="Replay the animation"><i class="fas fa-rotate-right"></i></button></div>
+  <a class="scroll-cue" href="#videos" aria-label="Scroll down"><i class="fas fa-chevron-down"></i></a>
+</header>
 
-  <!-- ===================== VIDEOS ===================== -->
-  <section id="videos" class="videos-top">
-    <h3 class="vid-h">Grasping, tested in physics <span class="sys">EquiGraspFlow · MuJoCo: close, lift 10 cm, shake</span></h3>
-    <div class="videos">
+<main>
+
+<section id="videos" class="band">
+  <div class="container">
+    <div class="sec-head reveal"><div class="kicker">See it work</div><h2>One call. Tested in physics.</h2><p class="sub">Grasps and object arrangements, each from a single network call.</p></div>
+    <div class="subhead reveal"><h3>Grasping</h3><span class="pill">EquiGraspFlow</span><span class="dim">MuJoCo test: close, lift 10 cm, shake</span></div>
+    <div class="videos reveal">
       <figure class="vid"><video src="static/video/grasp_laptop.mp4" poster="static/video/grasp_laptop.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Laptop</figcaption></figure>
       <figure class="vid"><video src="static/video/grasp_mug.mp4" poster="static/video/grasp_mug.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Mug</figcaption></figure>
       <figure class="vid"><video src="static/video/grasp_bowl.mp4" poster="static/video/grasp_bowl.jpg" autoplay muted loop playsinline preload="metadata"></video><figcaption>Bowl</figcaption></figure>
@@ -81,8 +93,8 @@
     <p class="note"><span class="key blue"></span> grasp holds &nbsp; <span class="key orange"></span> grasp fails &nbsp;·&nbsp;
       Lines show other DASH grasps for the same object; one that holds is then run. Objects keep their random test orientation.
       Over the whole test set, 87% of DASH grasps hold (flow matching with 80 calls: 89%).</p>
-    <h3 class="vid-h">Arranging objects from language <span class="sys">StructDiffusion</span></h3>
-      <div class="sd-clips">
+    <div class="subhead reveal"><h3>Arranging objects from language</h3><span class="pill">StructDiffusion</span><span class="dim">then 2 s of physics</span></div>
+      <div class="sd-clips reveal">
         <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
           <video src="static/video/rearrange_circle_49.mp4" poster="static/video/rearrange_circle_49.jpg" autoplay muted loop playsinline preload="metadata"></video>
           <figcaption>“small circle in the middle center of the table facing south”</figcaption></figure>
@@ -101,22 +113,27 @@
         physics. These are held-out scenes where diffusion fails and DASH succeeds, picked to show how each fails.
         Each model's pick is its best of 10 samples by the same collision checker. Over all 698 held-out scenes, 37% of DASH's
         picks pass every check, against 29% for diffusion.</p>
-  </section>
+  </div>
+</section>
 
-  <figure>
+<section id="idea" class="band alt">
+  <div class="container">
+    <div class="sec-head reveal"><div class="kicker">The idea</div><h2>From noise to poses in one jump</h2><p class="sub">Diffusion walks from noise to data every time it samples. DASH learns the walk once.</p></div>
+
+  <figure class="reveal">
     <div class="frame"><img src="static/img/fig1_teaser.jpg" alt="Robot outputs are poses; diffusion and flow walk from noise to data at every inference, DASH learns the walk once in training and needs one network call" width="2864" height="868"></div>
     <figcaption>Diffusion and flow matching walk from noise to data <b>every time they sample</b>. DASH learns that walk once, during training, so sampling is a single network call.</figcaption>
   </figure>
 
-  <p class="tldr">Grasps, object placements and robot hand motions are all <b>poses</b>: a rotation plus a position.
+  <p class="tldr reveal">Grasps, object placements and robot hand motions are all <b>poses</b>: a rotation plus a position.
     The best models for them today run a network 80–200 times per sample. <b>DASH</b> makes them in one call,
     with similar quality, by bringing <i>drifting</i> models to the space of poses.</p>
 
-  <div class="stats">
-    <div class="stat"><div class="num">1</div><div class="lbl">network call per sample</div></div>
-    <div class="stat"><div class="num">200×</div><div class="lbl">faster object rearrangement, and more successful</div></div>
-    <div class="stat"><div class="num">70×</div><div class="lbl">faster robot policy</div></div>
-    <div class="stat"><div class="num">0.72 s</div><div class="lbl">per action chunk on a Jetson Orin, CPU only</div></div>
+  <div class="stats reveal">
+    <div class="stat"><div class="num" data-count="1">1</div><div class="lbl">network call per sample</div></div>
+    <div class="stat"><div class="num" data-count="200×">200×</div><div class="lbl">faster object rearrangement, and more successful</div></div>
+    <div class="stat"><div class="num" data-count="70×">70×</div><div class="lbl">faster robot policy</div></div>
+    <div class="stat"><div class="num" data-count="0.72 s">0.72 s</div><div class="lbl">per action chunk on a Jetson Orin, CPU only</div></div>
   </div>
 
   <details class="more">
@@ -133,12 +150,14 @@
   </details>
 
 
-  <!-- ===================== HOW IT WORKS ===================== -->
-  <section id="how">
-    <h2>how it works</h2>
-    <p class="lede">Learn the noise-to-data walk once, during training.</p>
+  </div>
+</section>
 
-    <ol class="steps">
+<section id="how" class="band">
+  <div class="container">
+    <div class="sec-head reveal"><div class="kicker">How it works</div><h2>Learn the walk once, during training</h2><p class="sub">Three ideas make drifting work for robot poses.</p></div>
+
+    <ol class="steps reveal">
       <li><b>Drift during training.</b> Each generated pose is pulled toward real poses and pushed away from the other
         generated poses. When pull and push balance, the model matches the data, and sampling needs only one call.</li>
       <li><b>Stay on the pose space.</b> Poses are rotations plus positions, not plain vectors. DASH measures and applies
@@ -148,7 +167,7 @@
         equal weight, so no sample is ignored when it starts far from the data. Each pose in a group gets its own pull.</li>
     </ol>
 
-    <div class="anim" id="toy">
+    <div class="anim reveal" id="toy">
       <div class="anim-head">
         <div><b>Watch it train, in SE(3).</b> A toy task: grasp poses around three cylinders. Each fork is one generated gripper pose. Drag to rotate.</div>
         <div class="anim-ctrl">
@@ -178,13 +197,13 @@
       <div class="eq">$$V^s_{i,b} = a_i\, U^s_b(X_i \to Y) - \sum_{j \ne i} b_{ij}\, W^s_b(X_i \to X_j), \quad a_i = \tau \tilde K_{i,G+1} \sum_{j} \tilde K_{ij}, \quad b_{ij} = \tau \tilde K_{ij} \tilde K_{i,G+1}.$$</div>
       <p>See Sec. III of the <a href="static/DASH_paper.pdf">paper</a> for the full derivation.</p>
     </details>
-  </section>
+  </div>
+</section>
 
-  <!-- ===================== SPEED ===================== -->
-  <section id="speed">
-    <h2>speed</h2>
-    <p class="lede">Time for one sample, measured on each device.</p>
-    <div class="race">
+<section id="speed" class="band alt">
+  <div class="container">
+    <div class="sec-head reveal"><div class="kicker">Speed</div><h2>Fast enough for a robot's CPU</h2><p class="sub">Time for one sample, measured on each device.</p></div>
+    <div class="race reveal">
       <div class="race-tabs" id="race-tabs">
         <button data-dev="0" class="on">Jetson Orin · GPU</button>
         <button data-dev="1">Jetson Orin · CPU</button>
@@ -214,14 +233,14 @@
       </div>
       <p class="tcap">No compilation or CUDA graphs for any method. Grasp speed-up is ~10× on an L40S.</p>
     </details>
-  </section>
+  </div>
+</section>
 
-  <!-- ===================== RESULTS ===================== -->
-  <section id="results">
-    <h2>results</h2>
-    <p class="lede">We swap DASH into three published robot systems and change nothing else.</p>
+<section id="results" class="band">
+  <div class="container">
+    <div class="sec-head reveal"><div class="kicker">Results</div><h2>A drop-in for three robot systems</h2><p class="sub">We swap DASH into three published systems and change nothing else.</p></div>
 
-    <div class="result">
+    <div class="result reveal">
       <h3>Grasping <span class="sys">EquiGraspFlow</span></h3>
       <p class="headline">Matches 80-call flow matching with 1 call: <b>87.1%</b> vs 88.5% of grasps hold.</p>
       <figure>
@@ -243,7 +262,7 @@
       </details>
     </div>
 
-    <div class="result">
+    <div class="result reveal">
       <h3>Arranging objects from language <span class="sys">StructDiffusion</span></h3>
       <p class="headline">Beats 200-call diffusion with 1 call: <b>0.326</b> vs 0.251 success (0.372 vs 0.288 when picking the best of 10).</p>
       <figure>
@@ -268,7 +287,7 @@
       </details>
     </div>
 
-    <div class="result">
+    <div class="result reveal">
       <h3>Robot policy from camera images <span class="sys">EquiDiff</span></h3>
       <p class="headline">Close to 100-call diffusion with 1 call: <b>0.80</b> vs 0.82 on Stack. One-call diffusion gets 0.04.</p>
       <details class="more" open>
@@ -292,12 +311,13 @@
     </div>
 
     <p class="note"><b>Limits.</b> Flow matching still grasps slightly better, the policy still trails diffusion, and all tests are in simulation.</p>
-  </section>
+  </div>
+</section>
 
-  <!-- ===================== NOTEBOOK ===================== -->
-  <section id="notebook">
-    <h2>try it</h2>
-    <div class="nb">
+<section id="notebook" class="band alt">
+  <div class="container">
+    <div class="sec-head reveal"><div class="kicker">Try it</div><h2>Run the toy in Colab</h2></div>
+    <div class="nb reveal">
       <p>A small, self-contained notebook: classic drifting vs DASH on toy pose problems, including the cylinder task above.
         Needs only PyTorch and Matplotlib.</p>
       <div class="btn-row">
@@ -305,11 +325,12 @@
         <a class="btn" href="static/dash_toy_problems.ipynb" download><i class="fas fa-download"></i> Download .ipynb</a>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- ===================== CITE ===================== -->
-  <section id="cite">
-    <h2>citation</h2>
+<section id="cite" class="band">
+  <div class="container">
+    <div class="sec-head reveal"><div class="kicker">Cite</div><h2>Citation</h2></div>
     <div class="bib">
       <button id="copy-bib">Copy</button>
 <pre id="bibtex">@misc{maurya2026dash,
@@ -319,18 +340,20 @@
   note   = {Under review}
 }</pre>
     </div>
-  </section>
+  </div>
+</section>
 
 </main>
 
 <footer>
   <div class="container">
-    <span>© 2026 Anurag Maurya, Devesh Kumar Jha.</span>
+    <span><b>DASH</b> · Anurag Maurya, Devesh Kumar Jha · 2026</span>
     <span><a href="#top">Back to top ↑</a></span>
   </div>
 </footer>
 
 <script src="static/site.js"></script>
-  <script type="module" src="static/toy3d.js"></script>
+<script type="module" src="static/hero.js"></script>
+<script type="module" src="static/toy3d.js"></script>
 </body>
 </html>
