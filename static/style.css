@@ -265,3 +265,11 @@ ol.steps li b { display: block; font-size: 1.05rem; margin-bottom: 0.2rem; }
 .result h3 { margin-top: 1.25rem; }
 .headline { font-size: 1.05rem; margin-bottom: 0.25rem; }
 .result figure { margin: 0.75rem 0 0.5rem; }
+
+.sd-clips { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 0.9rem; margin-top: 0.75rem; }
+figure.sd { margin: 0; }
+figure.sd video { display: block; width: 100%; aspect-ratio: 966 / 400; border: 1px solid var(--divider); background: #fff; }
+.sd-labels { display: grid; grid-template-columns: 1fr 1fr; font-size: 0.85rem; margin-bottom: 0.2rem; text-align: center; }
+.sd-labels .ours { color: var(--theme); font-weight: 500; }
+figure.sd figcaption { font-size: 0.85rem; margin-top: 0.3rem; }
+@media (max-width: 760px) { .sd-clips { grid-template-columns: 1fr; } }

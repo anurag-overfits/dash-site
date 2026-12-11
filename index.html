@@ -226,6 +226,22 @@
     <div class="result">
       <h3>Arranging objects from language <span class="sys">StructDiffusion</span></h3>
       <p class="headline">Beats 200-call diffusion with 1 call: <b>0.326</b> vs 0.251 success (0.372 vs 0.288 when picking the best of 10).</p>
+      <div class="sd-clips">
+        <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
+          <video src="static/video/rearrange_circle_115.mp4" poster="static/video/rearrange_circle_115.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“small circle in the middle center of the table facing east” · shape error 2.9 vs <b>1.9 cm</b></figcaption></figure>
+        <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
+          <video src="static/video/rearrange_line_355.mp4" poster="static/video/rearrange_line_355.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“medium line in the middle center of the table facing south” · shape error 1.5 vs <b>0.8 cm</b></figcaption></figure>
+        <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
+          <video src="static/video/rearrange_tower_595.mp4" poster="static/video/rearrange_tower_595.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“tower in the bottom left of the table facing east” · shape error 1.0 vs <b>1.0 cm</b></figcaption></figure>
+        <figure class="sd"><div class="sd-labels"><span>Diffusion · 200 calls</span><span class="ours">DASH · 1 call</span></div>
+          <video src="static/video/rearrange_dinner_203.mp4" poster="static/video/rearrange_dinner_203.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>“dinner in the middle center of the table facing south” · shape error 2.8 vs <b>2.5 cm</b></figcaption></figure>
+      </div>
+      <p class="note">Each object glides from the start scene to where the model placed it (the glide is only an animation; the
+        models output the final poses directly). Dashed: the target circle or line. Same samples as the figure below.</p>
       <figure>
         <div class="frame"><img src="static/img/fig4_rearrangement.jpg" alt="Arrangements for circle, line, tower and dinner-table instructions from diffusion (200 calls) and DASH (1 call)" width="2870" height="992" loading="lazy"></div>
         <figcaption>Dashed lines: target shape. Blue numbers: shape error.</figcaption>
